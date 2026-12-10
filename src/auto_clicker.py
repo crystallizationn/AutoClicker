@@ -179,7 +179,8 @@ hold_button = None
 click_type = None
 clicks_per_second = 0
 duty_cycle = 0
-is_clicking = False
+ignored_events = 0
+event_lock = threading.Lock()
 
 CONFIG_FILE = get_file_path("config.json")
 DEFAULT_CONFIG = {
@@ -193,28 +194,31 @@ config = load_config()
 
 
 def click_loop():
-    global is_clicking
+    global ignored_events
     interval = 1 / clicks_per_second
     hold_time = interval * (duty_cycle / 100)
     release_time = interval - hold_time
 
     while True:
         if button_held:
-            is_clicking = True
+            if click_type == hold_button:
+                with event_lock:
+                    ignored_events += 2  # Expect 1 synthetic press + 1 synthetic release
             mouse.press(click_type)
             time.sleep(hold_time)
             mouse.release(click_type)
-            is_clicking = False
             time.sleep(release_time)
         else:
             time.sleep(0.01)
 
 
 def on_click(_x, _y, button, pressed):
-    global button_held, hold_button
-    if is_clicking and button == hold_button:
-        return
+    global button_held, ignored_events
     if button == hold_button:
+        with event_lock:
+            if ignored_events > 0:
+                ignored_events -= 1
+                return
         button_held = pressed
 
 
