@@ -10,9 +10,9 @@ from pathlib import Path
 from pynput.mouse import Button as MouseButton, Controller, Listener
 
 # AutoClicker Script
-# v1.1.0
+# v1.1.1
 
-version = "v1.1.0"
+version = "v1.1.1"
 
 
 def submit(
